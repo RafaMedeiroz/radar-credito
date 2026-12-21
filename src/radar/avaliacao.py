@@ -77,7 +77,8 @@ def decidido_no_empate(score: pd.Series, k: int) -> pd.Series:
 def nivel(posicao: pd.Series, n: pd.Series) -> pd.Series:
     """Alto = 10% do topo (a lista), atenção = até 25%, baixo = o resto."""
     alto, atencao = np.ceil(config.TOPO * n), np.ceil(config.ATENCAO * n)
-    return pd.Series(np.where(posicao <= alto, "alto", np.where(posicao <= atencao, "atencao", "baixo")), index=posicao.index)
+    rotulo = np.where(posicao <= alto, "alto", np.where(posicao <= atencao, "atencao", "baixo"))
+    return pd.Series(rotulo, index=posicao.index)
 
 
 def walk_forward(painel: pd.DataFrame, topo: float = config.TOPO, semente: int = 0) -> pd.DataFrame:
@@ -127,9 +128,9 @@ def resumo(resultado: pd.DataFrame, semente: int = 0) -> dict:
     comp = {}
     for m, ref in [("SC", "B1"), ("SC", "B2"), ("B2", "B1"), ("GB", "B1"), ("B1", "B0")]:
         d = (ev[f"top_{m}"].astype(int) - ev[f"top_{ref}"].astype(int)).values
-        bs = [rng.choice(d, len(d)).mean() for _ in range(10000)]
-        comp[f"{m}-{ref}"] = {"diferenca": round(float(d.mean()), 3),
-                              "ic95": [round(float(np.percentile(bs, 2.5)), 3), round(float(np.percentile(bs, 97.5)), 3)]}
+        reamostras = [rng.choice(d, len(d)).mean() for _ in range(10000)]
+        ic = [round(float(np.percentile(reamostras, q)), 3) for q in (2.5, 97.5)]
+        comp[f"{m}-{ref}"] = {"diferenca": round(float(d.mean()), 3), "ic95": ic}
     res["comparacoes"] = comp
     t = teste.copy()
     n = t.groupby("D").cnpj.transform("size")
@@ -148,7 +149,8 @@ def relatorio_md(res: dict) -> str:
     linhas = ["# Resultado da validação (gerado por `python -m radar avaliar`)", "",
          f"Anos de teste: {res['anos_teste'][0]}–{res['anos_teste'][-1]} · pedidos de recuperação no teste: "
          f"{res['eventos_teste']} · empresas por ano (mediana): {res['empresas_ano_mediana']}.", "",
-         "Cada ano foi decidido em 30/abr só com dados públicos até ali e modelos treinados só com anos anteriores.", "",
+         "Cada ano foi decidido em 30/abr só com dados públicos até ali e modelos treinados só com anos "
+         "anteriores.", "",
          "| Método | Pedidos na lista dos 10% | Recall | Precisão | Lift | Antecedência mediana "
          "| Pedidos decididos no desempate |",
          "|---|---|---|---|---|---|---|"]

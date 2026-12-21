@@ -95,7 +95,7 @@ class Scorecard:
         self.coef, self.intercepto = co.copy(), float(lr.intercept_[0])
         fator = self.pdo / np.log(2)
         self._min = np.array([min(self.woe[v][k] * co_ for k in self.woe[v])
-                              for v, co_ in zip(self.vars, self.coef)]) * fator
+                              for v, co_ in zip(self.vars, self.coef, strict=True)]) * fator
         return self
 
     @staticmethod
@@ -166,7 +166,8 @@ class Scorecard:
         out = []
         for idx, linha in p.iterrows():
             top = linha[linha >= 1].sort_values(ascending=False).head(n)
-            out.append("; ".join(f"{NOMES[c][0]}: {formatar(c, valores.at[idx, c])} (+{round(v)})" for c, v in top.items()))
+            out.append("; ".join(f"{NOMES[c][0]}: {formatar(c, valores.at[idx, c])} (+{round(v)})"
+                                 for c, v in top.items()))
         return pd.Series(out, index=d.index)
 
     # ---------- modelo congelado ----------

@@ -47,9 +47,9 @@ def instante(texto: str) -> dt.datetime:
     """
     texto = str(texto)
     if len(texto) == 10:
-        dia = dt.datetime.strptime(texto, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+        dia = dt.datetime.strptime(texto, "%Y-%m-%d").replace(tzinfo=dt.UTC)
         return dia + dt.timedelta(days=1) - dt.timedelta(microseconds=1)
-    return dt.datetime.strptime(texto, FORMATO_INSTANTE).replace(tzinfo=dt.timezone.utc)
+    return dt.datetime.strptime(texto, FORMATO_INSTANTE).replace(tzinfo=dt.UTC)
 
 
 def validar_zip(caminho: Path, conjunto: str, ano: int) -> None:
@@ -82,7 +82,7 @@ def registrar(raiz: Path, conjunto: str, ano: int, arquivo: Path, origem: str, q
     anteriores = man[(man.conjunto == conjunto) & (man.ano == ano)].sort_values("baixado_em")
     if len(anteriores) and anteriores.iloc[-1].sha256 == sha:
         return "igual"
-    quando = quando or dt.datetime.now(dt.timezone.utc).strftime(FORMATO_INSTANTE)
+    quando = quando or dt.datetime.now(dt.UTC).strftime(FORMATO_INSTANTE)
     destino = raiz / conjunto / str(ano) / f"{quando}_{sha[:12]}.zip"
     destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(arquivo, destino)
@@ -134,7 +134,7 @@ def importar_pasta(raiz: Path, pasta: Path) -> dict[str, int]:
     for conjunto in config.URL:
         for arq in sorted(Path(pasta).glob(f"{conjunto}_cia_aberta_*.zip")):
             ano = int(arq.stem.rsplit("_", 1)[1])
-            quando = dt.datetime.fromtimestamp(arq.stat().st_mtime, dt.timezone.utc).strftime(FORMATO_INSTANTE)
+            quando = dt.datetime.fromtimestamp(arq.stat().st_mtime, dt.UTC).strftime(FORMATO_INSTANTE)
             contagem[registrar(raiz, conjunto, ano, arq, origem=f"importado:{arq.name}", quando=quando)] += 1
     return contagem
 

@@ -26,7 +26,8 @@ from . import config
 CATEGORIA = r"Recuperação Judicial|Falência"
 FATO_PEDIDO = (r"(?i)(?:pedido|ajuiz|requer|deferi|protocol|ingress|ajuíz).{0,40}"
                r"(?:recupera[çc][ãa]o (?:judicial|extrajudicial)|fal[êe]ncia)")
-ROTINA = r"(?i)aditiv|aditament|encerramento|edital|monitoramento|relat[óo]rio|assembl|AGC|UPI|manifesta|desist|cumprimento"
+ROTINA = (r"(?i)aditiv|aditament|encerramento|edital|monitoramento|relat[óo]rio|assembl|AGC|UPI|manifesta"
+          r"|desist|cumprimento")
 TERCEIRO = r"(?i)\b(?:Inc|LLC|Ltd|subsidi|controlad)"
 NOME_EM_RECUPERACAO = r"(?i)RECUPERA|FAL[ÊE]NCIA"
 CONFIRMA_ANTES, CONFIRMA_DEPOIS = 7, 183   # dias em torno do fato relevante

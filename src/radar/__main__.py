@@ -62,7 +62,8 @@ def main(argv: list[str] | None = None) -> None:
     if etapa in ("gold", "processar", "tudo"):
         painel = gold.construir(silver.ler(args.dados), args.dados)
         qualidade.garantir(qualidade.checar_gold(painel))
-        print(f"gold: {len(painel)} empresa-anos, {int(painel.y.sum())} pedidos, anos {painel.D.min()}–{painel.D.max()}")
+        print(f"gold: {len(painel)} empresa-anos, {int(painel.y.sum())} pedidos, "
+              f"anos {painel.D.min()}–{painel.D.max()}")
     if etapa in ("avaliar", "processar", "tudo"):
         args.relatorios.mkdir(parents=True, exist_ok=True)
         res = avaliacao.construir(gold.ler(args.dados), args.dados, args.relatorios)

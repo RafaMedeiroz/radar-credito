@@ -56,7 +56,7 @@ def congelar(painel: pd.DataFrame, pasta: Path, D: int | None = None, caminho_pa
     lista[cols].to_csv(arq_lista, index=False)
     registro = {
         "ano_decisao": D, "data_decisao": config.data_decisao(D),
-        "gerado_em": (agora or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "gerado_em": (agora or dt.datetime.now(dt.UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "anos_treino": sorted(int(a) for a in treino.D.unique()),
         "empresas": len(lista), "na_lista": int(lista.na_lista.sum()),
         "conferir_a_partir_de": config.data_decisao(D + 1),
@@ -103,7 +103,8 @@ def relatorio_md(res: dict) -> str:
               f"- Pedidos de recuperação entre as {res['empresas']} empresas da lista: **{res['pedidos']}**",
               f"- Pedidos que estavam entre as {res['na_lista']} de risco alto: **{res['pegos']}** "
               f"(um sorteio pegaria cerca de {res['esperado_no_sorteio']})",
-              f"- Pedidos de empresas que não estavam no universo congelado: {res['pedidos_fora_do_universo_congelado']}",
+              "- Pedidos de empresas que não estavam no universo congelado: "
+              f"{res['pedidos_fora_do_universo_congelado']}",
               "", "| Empresa | Pedido em | Posição | Na lista |", "|---|---|---|---|"]
     for e in res["eventos"]:
         linhas.append(f"| {e['nome']} | {e['data_evento']} | {e['posicao']} | {'sim' if e['na_lista'] else 'não'} |")

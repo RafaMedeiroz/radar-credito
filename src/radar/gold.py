@@ -80,7 +80,8 @@ def painel(silver: dict[str, pd.DataFrame], anos: range | list[int] | None = Non
         base = base.join(indicadores(contas[contas.ano_ref == ref]), how="inner")
         par = pareceres[pareceres.ano_ref == ref].set_index("cnpj")
         base["gc"] = par.incerteza_continuidade.reindex(base.index).fillna(False).astype(float)
-        base["nonclean"] = (par.tipo_relatorio.reindex(base.index).fillna("Sem Ressalva") != "Sem Ressalva").astype(float)
+        tipo = par.tipo_relatorio.reindex(base.index).fillna("Sem Ressalva")
+        base["nonclean"] = (tipo != "Sem Ressalva").astype(float)
         base.loc[~base.valido, INDICADORES + ALTMAN + ["z"]] = np.nan
 
         em_curso = set(sinais[(sinais.data > f"{D - 5}-{config.DIA_DECISAO}") & (sinais.data <= dec)].cnpj)

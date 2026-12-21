@@ -82,7 +82,8 @@ def ler_dfp(arquivo: Path, ano: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.Dat
         tipo = par.dropna(subset=["TP_RELAT_AUD"]).groupby("CNPJ_CIA").TP_RELAT_AUD.first()
         pareceres = pd.DataFrame({
             "cnpj": texto.index, "ano_ref": ano, "tipo_relatorio": tipo.reindex(texto.index).values,
-            "incerteza_continuidade": texto.str.replace(r"\s+", " ", regex=True).str.contains(CONTINUIDADE, regex=True).values,
+            "incerteza_continuidade": texto.str.replace(r"\s+", " ", regex=True)
+                                           .str.contains(CONTINUIDADE, regex=True).values,
         })
     return versoes, contas.reset_index(drop=True), pareceres, duplicadas
 
@@ -90,7 +91,8 @@ def ler_dfp(arquivo: Path, ano: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.Dat
 def ler_ipe(arquivo: Path, ano: int) -> pd.DataFrame:
     """Lê um zip do IPE: empresa, categoria, assunto e data de entrega de cada comunicado."""
     with zipfile.ZipFile(arquivo) as zf:
-        x = _csv(zf, f"ipe_cia_aberta_{ano}.csv", ["CNPJ_Companhia", "Nome_Companhia", "Categoria", "Assunto", "Data_Entrega"])
+        cols = ["CNPJ_Companhia", "Nome_Companhia", "Categoria", "Assunto", "Data_Entrega"]
+        x = _csv(zf, f"ipe_cia_aberta_{ano}.csv", cols)
     return pd.DataFrame({"cnpj": x.CNPJ_Companhia, "nome": x.Nome_Companhia, "categoria": x.Categoria,
                          "assunto": x.Assunto.fillna(""), "data_entrega": x.Data_Entrega})
 
@@ -119,12 +121,12 @@ def escolher_dfp(raiz_bronze: Path, ate: str | None = None) -> list[dict]:
 def construir(raiz: Path | None = None, ate: str | None = None, log=print) -> dict[str, pd.DataFrame]:
     p = config.pastas(raiz)
     p["silver"].mkdir(parents=True, exist_ok=True)
-    linhagem, V, C, P, I = [], [], [], [], []
+    linhagem, versoes, contas, pareceres, comunicados = [], [], [], [], []
     for e in escolher_dfp(p["bronze"], ate):
         v, c, pa, dup = ler_dfp(e["arquivo"], e["ano"])
-        V.append(v)
-        C.append(c)
-        P.append(pa)
+        versoes.append(v)
+        contas.append(c)
+        pareceres.append(pa)
         linhagem.append({"conjunto": "dfp", "ano": e["ano"], "arquivo_bronze": e["arquivo"].name,
                          "sha256": e["sha256"], "baixado_em": e["baixado_em"], "modo": e["modo"],
                          "linhas": len(c), "duplicadas_descartadas": dup})
@@ -132,15 +134,15 @@ def construir(raiz: Path | None = None, ate: str | None = None, log=print) -> di
         log(f"  dfp {e['ano']} ({modo}): {v.cnpj.nunique()} empresas, {len(c)} contas, {dup} duplicadas descartadas")
     for ano, arq, sha in bronze.mais_recentes(p["bronze"], "ipe", ate):
         i = ler_ipe(arq, ano)
-        I.append(i)
+        comunicados.append(i)
         linhagem.append({"conjunto": "ipe", "ano": ano, "arquivo_bronze": arq.name, "sha256": sha,
                          "baixado_em": arq.name.split("_")[0], "modo": "mais_recente",
                          "linhas": len(i), "duplicadas_descartadas": 0})
         log(f"  ipe {ano}: {len(i)} comunicados")
-    if not V or not I:
+    if not versoes or not comunicados:
         raise SystemExit("Bronze vazio: rode antes `python -m radar baixar` (ou `--importar PASTA`).")
-    t = {"dfp_versoes": pd.concat(V, ignore_index=True), "dfp_contas": pd.concat(C, ignore_index=True),
-         "dfp_pareceres": pd.concat(P, ignore_index=True), "ipe": pd.concat(I, ignore_index=True)}
+    t = {"dfp_versoes": pd.concat(versoes, ignore_index=True), "dfp_contas": pd.concat(contas, ignore_index=True),
+         "dfp_pareceres": pd.concat(pareceres, ignore_index=True), "ipe": pd.concat(comunicados, ignore_index=True)}
     for nome, df in t.items():
         df.to_parquet(p["silver"] / f"{nome}.parquet", index=False)
     pd.DataFrame(linhagem).to_csv(p["silver"] / "linhagem.csv", index=False)

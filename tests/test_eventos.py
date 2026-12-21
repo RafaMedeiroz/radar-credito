@@ -12,8 +12,8 @@ def ipe(linhas):
 def test_so_o_primeiro_pedido_em_5_anos_conta():
     _, ini = sinais_e_inicios(ipe([
         ("A", "Alfa", RJ, "Pedido de recuperação judicial", "2018-03-01"),
-        ("A", "Alfa", RJ, "Pedido de recuperação judicial", "2021-03-01"),   # 3 anos depois: ainda o mesmo processo
-        ("A", "Alfa", RJ, "Pedido de recuperação judicial", "2024-06-01"),   # o sinal anterior é de 2021: não é processo novo
+        ("A", "Alfa", RJ, "Pedido de recuperação judicial", "2021-03-01"),   # 3 anos depois: mesmo processo
+        ("A", "Alfa", RJ, "Pedido de recuperação judicial", "2024-06-01"),   # anterior em 2021: não é novo
     ]))
     assert ini.data.tolist() == ["2018-03-01"]
 
@@ -28,7 +28,8 @@ def test_fato_relevante_precisa_de_confirmacao():
         ("C", "Gama", "Fato Relevante", "Pedido de recuperação judicial de controlada", "2022-05-01"),
         ("D", "Delta", "Fato Relevante", "Ajuizamento de pedido de recuperação judicial", "2022-05-01"),
         ("D", "Delta", RJ, "Petição inicial", "2022-05-03"),
-        ("E", "Épsilon S.A. - EM RECUPERAÇÃO JUDICIAL", "Fato Relevante", "Protocolo do pedido de recuperação judicial", "2023-01-10"),
+        ("E", "Épsilon S.A. - EM RECUPERAÇÃO JUDICIAL", "Fato Relevante",
+         "Protocolo do pedido de recuperação judicial", "2023-01-10"),
     ]))
     fatos = sinais[sinais.tipo == "fato relevante"]
     assert set(fatos.cnpj) == {"D", "E"}       # C não tem documento da categoria nem nome em recuperação

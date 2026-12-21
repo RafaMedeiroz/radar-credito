@@ -14,8 +14,9 @@ NOMES_CONTA = {"1.01": "Ativo Circulante", "3.01": "Receita de Venda de Bens e/o
 
 def contas(cnpj, ano, valores, ds=None):
     ds = {**NOMES_CONTA, **(ds or {})}
-    return pd.DataFrame([{"cnpj": cnpj, "ano_ref": ano, "demonstracao": "X", "cd_conta": k, "ds_conta": ds.get(k, "Conta"),
-                          "valor": float(v), "escala": "MIL", "consolidado": True} for k, v in valores.items()])
+    return pd.DataFrame([{"cnpj": cnpj, "ano_ref": ano, "demonstracao": "X", "cd_conta": k,
+                          "ds_conta": ds.get(k, "Conta"), "valor": float(v), "escala": "MIL", "consolidado": True}
+                         for k, v in valores.items()])
 
 
 @pytest.fixture
@@ -27,8 +28,9 @@ def silver_minimo():
     E: balanço ruim, pediu recuperação em ago/2024 → y=1.  F: banco (receita de intermediação) → fora.
     """
     versoes = pd.DataFrame([
-        ("A", 2023, 1, "2024-03-20", "Alfa"), ("B", 2023, 1, "2024-03-25", "Beta"), ("B", 2023, 2, "2024-06-10", "Beta"),
-        ("C", 2023, 1, "2024-05-15", "Gama"), ("D", 2023, 1, "2024-03-10", "Delta"), ("E", 2023, 1, "2024-03-28", "Épsilon"),
+        ("A", 2023, 1, "2024-03-20", "Alfa"), ("B", 2023, 1, "2024-03-25", "Beta"),
+        ("B", 2023, 2, "2024-06-10", "Beta"), ("C", 2023, 1, "2024-05-15", "Gama"),
+        ("D", 2023, 1, "2024-03-10", "Delta"), ("E", 2023, 1, "2024-03-28", "Épsilon"),
         ("F", 2023, 1, "2024-03-28", "Banco Fi"),
     ], columns=["cnpj", "ano_ref", "versao", "entregue_em", "nome"])
     c = pd.concat([contas(x, 2023, BALANCO_SAUDAVEL) for x in "ABCD"]
