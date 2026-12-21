@@ -84,10 +84,14 @@ def conferir(painel: pd.DataFrame, pasta: Path, D: int, hoje: dt.date | None = N
     hoje_s = (hoje or dt.date.today()).isoformat()
     ev = lista[lista.y == 1]
     k = int(lista.na_lista.sum())
+    congelado_em = registro["gerado_em"][:10]
+    depois = ev[ev.data_evento.astype(str) > congelado_em]
     return {
         "ano_decisao": D, "janela_fechada": registro["conferir_a_partir_de"] <= hoje_s,
         "conferido_em": hoje_s, "empresas": len(lista), "na_lista": k,
         "pedidos": int(len(ev)), "pegos": int(ev.na_lista.sum()),
+        "congelado_em": congelado_em,
+        "pedidos_depois_do_congelamento": int(len(depois)), "pegos_depois_do_congelamento": int(depois.na_lista.sum()),
         "esperado_no_sorteio": round(len(ev) * k / max(len(lista), 1), 2),
         "pedidos_fora_do_universo_congelado": int(len(fora)),
         "eventos": [{"cnpj": r.cnpj, "nome": r.nome, "data_evento": r.data_evento, "posicao": int(r.posicao),
@@ -101,6 +105,8 @@ def relatorio_md(res: dict) -> str:
               f"Conferido em {res['conferido_em']} ({estado}). Modelo e lista congelados em "
               f"`modelos/`, sem nenhum treino depois.", "",
               f"- Pedidos de recuperação entre as {res['empresas']} empresas da lista: **{res['pedidos']}**",
+              f"- Pedidos depois do congelamento ({res['congelado_em']}), que ninguém podia conhecer: "
+              f"**{res['pegos_depois_do_congelamento']} de {res['pedidos_depois_do_congelamento']}** na lista",
               f"- Pedidos que estavam entre as {res['na_lista']} de risco alto: **{res['pegos']}** "
               f"(um sorteio pegaria cerca de {res['esperado_no_sorteio']})",
               "- Pedidos de empresas que não estavam no universo congelado: "

@@ -30,7 +30,7 @@ def test_lista_com_modelo_congelado_igual_a_treinada(painel_sintetico):
 
 
 def test_congelar_e_conferir(painel_sintetico, tmp_path):
-    reg = congelado.congelar(painel_sintetico, tmp_path, 2025)
+    reg = congelado.congelar(painel_sintetico, tmp_path, 2025, agora=dt.datetime(2025, 8, 1))
     assert reg["anos_treino"] == list(range(2016, 2025))
     assert {"scorecard_2025.json", "lista_2025.csv"} <= set(reg["sha256"])
     with pytest.raises(FileExistsError):
@@ -40,6 +40,8 @@ def test_congelar_e_conferir(painel_sintetico, tmp_path):
     pedidos = painel_sintetico.query("D == 2025 and y == 1")
     assert res["pedidos"] == len(pedidos) and res["janela_fechada"]
     assert res["pegos"] == sum(e["na_lista"] for e in res["eventos"])
+    # os pedidos sintéticos são de 01/09/2025, depois do congelamento em 01/08/2025
+    assert res["pedidos_depois_do_congelamento"] == res["pedidos"]
     assert "fora da amostra" in congelado.relatorio_md(res)
 
     (tmp_path / "lista_2025.csv").write_text("adulterada", encoding="utf-8")
