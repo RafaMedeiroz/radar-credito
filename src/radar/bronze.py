@@ -60,7 +60,7 @@ def baixar(raiz: Path, conjunto: str, ano: int, timeout: int = 300) -> str:
     url = config.URL[conjunto].format(ano=ano)
     tmp = raiz / ".tmp" / f"{conjunto}_{ano}.zip"
     tmp.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": "radar-bolsa"})
+    req = urllib.request.Request(url, headers={"User-Agent": "radar-credito"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r, open(tmp, "wb") as f:
             shutil.copyfileobj(r, f)

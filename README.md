@@ -1,6 +1,6 @@
 # Radar de crédito: empresas abertas
 
-[![testes](https://github.com/RafaMedeiroz/radar-bolsa/actions/workflows/testes.yml/badge.svg)](https://github.com/RafaMedeiroz/radar-bolsa/actions/workflows/testes.yml)
+[![testes](https://github.com/RafaMedeiroz/radar-credito/actions/workflows/testes.yml/badge.svg)](https://github.com/RafaMedeiroz/radar-credito/actions/workflows/testes.yml)
 
 Pipeline de dados e scorecard de risco de crédito que, todo ano, aponta quais empresas abertas brasileiras têm mais chance de pedir recuperação judicial nos 12 meses seguintes. Usa só dados públicos da CVM.
 
