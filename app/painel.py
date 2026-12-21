@@ -1,19 +1,37 @@
 """Interface: streamlit run app/painel.py
 
 Lê só a pasta dados/produto (gerada por `python -m radar tudo`). Não calcula nada pesado.
+Publicada (por exemplo no Streamlit Community Cloud), sem a pasta local: com a variável
+RADAR_REPO=dono/repositorio, baixa os arquivos do release `dados-produto`, que o workflow
+semanal atualiza.
 """
 from __future__ import annotations
 
+import html
 import json
+import os
 
 import pandas as pd
 import streamlit as st
 
-from radar import config
+from radar import armazenamento, config
 from radar.scorecard import NOMES, formatar
 
 st.set_page_config(page_title="Radar de crédito", layout="wide")
 PROD = config.pastas()["produto"]
+
+
+@st.cache_data(ttl=6 * 3600)
+def baixar_produto(repo: str) -> int:
+    PROD.mkdir(parents=True, exist_ok=True)
+    return armazenamento.receber_produto(PROD, armazenamento.ReleaseGitHub(repo, armazenamento.TAG_PRODUTO))
+
+
+if os.environ.get("RADAR_REPO"):
+    try:
+        baixar_produto(os.environ["RADAR_REPO"])
+    except Exception as e:  # sem rede, usa o que já existe na pasta
+        st.warning(f"Não consegui atualizar os dados publicados ({e}). Mostrando a última versão local.")
 
 listas = sorted(PROD.glob("lista_*.parquet"))
 if not listas:
@@ -37,7 +55,7 @@ L, tabela, hist, aval, D = carregar(str(listas[-1]), max(f.stat().st_mtime for f
 niv = aval["niveis"]
 sc = aval["metodos"]["SC"]
 taxa = {k: v["taxa"] for k, v in niv.items()}
-um_em = {k: round(1 / t) if t else None for k, t in taxa.items()}
+um_em = {k: v.get("um_em") or (round(1 / v["taxa"]) if v["taxa"] else None) for k, v in niv.items()}
 max_pts = int(tabela.groupby("indicador").pontos.max().sum())
 anos = f"{aval['anos_teste'][0]}–{aval['anos_teste'][-1]}"
 pct = lambda x: f"{100 * x:.1f}%".replace(".", ",")  # noqa: E731
@@ -51,7 +69,7 @@ def selo(k: str) -> str:
 
 # ---------- cabeçalho: a pergunta e a resposta ----------
 st.title("Radar de crédito: empresas abertas")
-st.markdown(f"#### Quais empresas abertas têm mais risco de pedir recuperação judicial nos próximos 12 meses?")
+st.markdown("#### Quais empresas abertas têm mais risco de pedir recuperação judicial nos próximos 12 meses?")
 st.caption(f"Lista de 30/04/{D}, feita só com balanços públicos até essa data (CVM). "
            f"Estudo técnico de risco de crédito: não é recomendação de compra ou venda.")
 
@@ -64,7 +82,7 @@ c[3].metric("🟢 Risco baixo", int((L.nivel == "baixo").sum()))
 st.markdown(f"**O que cada nível significa:** nos testes de {anos}, das empresas classificadas em cada nível, "
             f"quantas pediram recuperação nos 12 meses seguintes.")
 c = st.columns(3)
-for col, k in zip(c, ["alto", "atencao", "baixo"]):
+for col, k in zip(c, ["alto", "atencao", "baixo"], strict=True):
     col.markdown(f"{selo(k)}<br><span style='font-size:2rem;font-weight:700'>{pct(taxa[k])}</span><br>"
                  f"cerca de 1 em cada {um_em[k]} empresas", unsafe_allow_html=True)
 st.info(f"Risco alto tem **{taxa['alto'] / taxa['baixo']:.0f} vezes** mais pedidos que o risco baixo. "
@@ -76,7 +94,8 @@ aba1, aba2, aba3 = st.tabs(["Empresas em alerta", "Ficha da empresa", "Como foi 
 # ---------- lista ----------
 with aba1:
     escolha = st.radio("Mostrar", ["Risco alto", "Alto e atenção", "Todas"], horizontal=True)
-    filtro = {"Risco alto": ["alto"], "Alto e atenção": ["alto", "atencao"], "Todas": ["alto", "atencao", "baixo"]}[escolha]
+    filtro = {"Risco alto": ["alto"], "Alto e atenção": ["alto", "atencao"],
+              "Todas": ["alto", "atencao", "baixo"]}[escolha]
     v = L[L.nivel.isin(filtro)].copy()
     v["Nível"] = v.nivel.map(lambda k: NIVEL[k][0])
     v["Dado confiável"] = v.dados_ausentes.map({False: "sim", True: "não: balanço revisado depois"})
@@ -96,7 +115,7 @@ with aba2:
     nome = st.selectbox("Escolha a empresa", L.nome.tolist())
     e = L[L.nome == nome].iloc[0]
     k = e.nivel
-    st.markdown(f"### {nome} &nbsp; {selo(k)}", unsafe_allow_html=True)
+    st.markdown(f"### {html.escape(nome)} &nbsp; {selo(k)}", unsafe_allow_html=True)
     c = st.columns(3)
     c[0].metric("Posição na lista", f"{int(e.posicao)}ª de {len(L)}")
     c[1].metric("Pontos de risco", f"{int(e.pontos)} de {max_pts}")
@@ -120,7 +139,7 @@ with aba2:
         tot = hist.groupby("D").size()
         st.markdown("**Nas listas dos anos anteriores**")
         st.dataframe(pd.DataFrame({"Lista de 30/abr": h.D.values,
-                                   "Posição": [f"{p}ª de {t}" for p, t in zip(h.pos_SC, tot.reindex(h.D))],
+                                   "Posição": [f"{p}ª de {t}" for p, t in zip(h.pos_SC, tot.reindex(h.D), strict=True)],
                                    "Pediu recuperação nos 12 meses seguintes": h.y.map({1: "sim", 0: "não"}).values}),
                      hide_index=True)
 
@@ -129,7 +148,8 @@ with aba3:
     st.markdown(f"Para cada ano de {anos}, o radar fez a lista em 30/abr só com o que era público na data e com o "
                 f"modelo treinado só com anos anteriores. Depois, conferimos quem de fato pediu recuperação.")
     c = st.columns(3)
-    c[0].metric("Pedidos antecipados", f"{sc['pegos']} de {aval['eventos_teste']}", help="Estavam na lista de risco alto")
+    c[0].metric("Pedidos antecipados", f"{sc['pegos']} de {aval['eventos_teste']}",
+                help="Estavam na lista de risco alto")
     c[1].metric("Antecedência mediana", f"{round(sc['antecedencia_mediana_dias'] / 30)} meses")
     c[2].metric("Pedidos na lista vs. média", f"{sc['lift']:.1f}x".replace(".", ","))
     M = pd.DataFrame(aval["metodos"]).T

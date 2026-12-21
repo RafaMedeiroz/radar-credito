@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .streamlit/secrets.toml
+.coverage
+.ruff_cache/
+htmlcov/

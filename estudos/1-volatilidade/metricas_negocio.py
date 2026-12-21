@@ -1,5 +1,5 @@
 import numpy as np, pandas as pd
-src = open("estudos/viabilidade.py", encoding="utf-8").read().split("def recall")[0]
+src = open("estudos/1-volatilidade/viabilidade.py", encoding="utf-8").read().split("def recall")[0]
 exec(src)
 X = X.copy()
 X["r_next"] = X.groupby("c").r.shift(-1)  # recomputado abaixo com segurança

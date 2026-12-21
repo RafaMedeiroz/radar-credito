@@ -1,0 +1,4 @@
+# ferramentas de teste e estilo (CI): pytest-cov mede a cobertura, ruff confere o estilo
+-r requirements.txt
+pytest-cov==7.1.0
+ruff==0.16.9

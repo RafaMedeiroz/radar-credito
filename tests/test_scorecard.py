@@ -25,7 +25,7 @@ def dados():
 
 def test_pontos_comecam_em_zero_e_coeficientes_positivos(dados):
     sc = Scorecard().fit(dados)
-    assert (sc.lr.coef_[0] > 0).all()
+    assert (sc.coef > 0).all()
     p = sc.pontos(dados)
     assert (p.min() >= -1e-9).all()
     tab = sc.tabela()
@@ -55,3 +55,25 @@ def test_motivos_explicam_os_pontos(dados):
 def test_lista_de_indicadores_bate_com_o_painel():
     sc = Scorecard()
     assert sorted(sc.continuas + sc.binarias) == sorted(INDICADORES)
+
+
+def test_direcao_economica_fixa_vale_mais_que_o_treino(dados):
+    d = dados.copy()
+    d["size"] = d.y * 2 + d.size     # no treino, empresa maior pede mais: contra a direção fixada
+    sc = Scorecard().fit(d)
+    assert "size" not in sc.vars or sc.tabela().query("indicador == 'size'").pontos.max() == 0
+
+
+def test_indicador_sim_ou_nao_contra_a_direcao_nao_da_pontos(dados):
+    d = dados.copy()
+    d["nonclean"] = (d.y == 0).astype(float)   # "parecer limpo" concentrado em quem pediu
+    sc = Scorecard().fit(d)
+    assert "nonclean" not in sc.vars or sc.tabela().query("indicador == 'nonclean'").pontos.max() == 0
+
+
+def test_modelo_salvo_pontua_igual(dados, tmp_path):
+    sc = Scorecard().fit(dados)
+    sc.salvar(tmp_path / "m.json")
+    de_novo = Scorecard.carregar(tmp_path / "m.json")
+    pd.testing.assert_frame_equal(sc.pontos(dados), de_novo.pontos(dados))
+    pd.testing.assert_frame_equal(sc.tabela(), de_novo.tabela())

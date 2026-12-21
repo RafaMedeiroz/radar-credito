@@ -16,7 +16,7 @@ ipe = ipe.rename(columns={"CNPJ_Companhia": "c", "Data_Entrega": "d", "Nome_Comp
 cat_ev = ipe.Categoria.str.contains("Recuperação Judicial|Falência", na=False)
 fr_ev = (ipe.Categoria == "Fato Relevante") & ipe.Assunto.str.contains(
     r"(?i)(pedido|ajuiz|requer|deferi|protocol|ingress|ajuíz).{0,40}(recupera[çc][ãa]o (judicial|extrajudicial)|fal[êe]ncia)", regex=True)
-# início de processo NOVO (alvo): primeiro sinal após 2 anos sem documentos de recuperação/falência
+# início de processo NOVO (alvo): primeiro sinal após 5 anos (1.826 dias) sem documentos de recuperação/falência
 nome_atual = ipe.sort_values("d").groupby("c").Nome.last()
 ROTINA = r"(?i)aditiv|aditament|encerramento|edital|monitoramento|relat[óo]rio|assembl|AGC|UPI|manifesta|desist|cumprimento"
 catd = ipe[cat_ev][["c", "d"]].rename(columns={"d": "dc"})

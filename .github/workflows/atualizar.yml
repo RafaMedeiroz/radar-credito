@@ -1,29 +1,93 @@
 name: atualizar dados
 
-# Toda segunda-feira: baixa a CVM, guarda as versões novas no bronze (cache) e refaz a lista.
+# Toda segunda-feira:
+# 1. traz o bronze guardado no release `dados-bronze` (armazenamento durável, sem prazo);
+# 2. baixa a CVM e guarda as versões novas no release ANTES de qualquer outra etapa;
+# 3. versiona o manifesto do bronze no branch `dados` (um commit por mudança);
+# 4. refaz silver, gold, avaliação e lista e publica o produto no release `dados-produto`,
+#    que a interface publicada lê.
+# Se algo falhar, abre uma issue no repositório.
 on:
   schedule:
     - cron: "0 9 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: write   # releases dados-bronze e dados-produto, branch dados
+  issues: write     # aviso de falha
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
 jobs:
   pipeline:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt && pip install -e .
-      - uses: actions/cache@v4
+
+      # Só para a migração: o que ainda estiver no cache antigo entra no release na primeira execução.
+      - name: cache antigo do bronze
+        uses: actions/cache/restore@v4
         with:
           path: dados/bronze
           key: bronze-${{ github.run_id }}
           restore-keys: bronze-
-      - run: python -m radar tudo
+
+      - name: traz o bronze guardado
+        run: python -m radar receber
+      - name: baixa a CVM
+        run: python -m radar baixar
+      - name: guarda as versões novas
+        run: python -m radar enviar --sem-produto
+
+      - name: versiona o manifesto no branch dados
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pasta="$(mktemp -d)"
+          if git ls-remote --exit-code --heads origin dados > /dev/null; then
+            git fetch --depth=1 origin dados
+            git worktree add --detach "$pasta" FETCH_HEAD
+          else
+            git worktree add --detach "$pasta"
+            git -C "$pasta" checkout -q --orphan "dados-${GITHUB_RUN_ID:-local}"
+            git -C "$pasta" rm -rqf .
+          fi
+          cp dados/bronze/manifesto.csv "$pasta/manifesto.csv"
+          git -C "$pasta" add manifesto.csv
+          if git -C "$pasta" diff --cached --quiet; then
+            echo "manifesto sem mudança"
+          else
+            git -C "$pasta" commit -qm "Manifesto do bronze em $(date -u +%F)"
+            git -C "$pasta" push origin HEAD:refs/heads/dados
+          fi
+
+      - name: silver, gold, avaliação e lista
+        run: python -m radar processar
+      - name: publica o produto
+        run: python -m radar enviar
+
       - uses: actions/upload-artifact@v4
         with:
           name: produto
+          retention-days: 30
           path: |
             dados/produto
             relatorios
+
+      - name: avisa a falha
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Falha na atualização semanal ($(date -u +%F))" \
+            --body "A execução ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} falhou. O bronze já guardado no release dados-bronze não é afetado."

@@ -32,6 +32,8 @@ def indicadores(contas: pd.DataFrame) -> pd.DataFrame:
     val = contas.pivot(index="cnpj", columns="cd_conta", values="valor")
     ds = contas.pivot(index="cnpj", columns="cd_conta", values="ds_conta")
     col = lambda k, t=val: t[k] if k in t else pd.Series(np.nan, index=t.index, dtype=float if t is val else object)  # noqa: E731
+    # A: ativo total, AC: ativo circulante, CX: caixa, PC: passivo circulante, PL: patrimônio líquido,
+    # EMP: empréstimos e financiamentos, EBIT: resultado antes de juros, DF: despesa financeira, LL: lucro líquido
     A, AC, CX = col("1"), col("1.01"), col("1.01.01")
     PC, PL = col("2.01"), col("2.03")
     EMP = _soma(col("2.01.04"), col("2.02.01"))
@@ -58,6 +60,7 @@ def indicadores(contas: pd.DataFrame) -> pd.DataFrame:
 
 def painel(silver: dict[str, pd.DataFrame], anos: range | list[int] | None = None,
            hoje: dt.date | None = None) -> pd.DataFrame:
+    """Uma linha por empresa e ano de decisão D, com indicadores do balanço de D-1 e o alvo."""
     versoes, contas, pareceres = silver["dfp_versoes"], silver["dfp_contas"], silver["dfp_pareceres"]
     sinais, inicios = eventos.sinais_e_inicios(silver["ipe"])
     hoje_s = (hoje or dt.date.today()).isoformat()
@@ -80,7 +83,8 @@ def painel(silver: dict[str, pd.DataFrame], anos: range | list[int] | None = Non
         base = base.join(indicadores(contas[contas.ano_ref == ref]), how="inner")
         par = pareceres[pareceres.ano_ref == ref].set_index("cnpj")
         base["gc"] = par.incerteza_continuidade.reindex(base.index).fillna(False).astype(float)
-        base["nonclean"] = (par.tipo_relatorio.reindex(base.index).fillna("Sem Ressalva") != "Sem Ressalva").astype(float)
+        tipo = par.tipo_relatorio.reindex(base.index).fillna("Sem Ressalva")
+        base["nonclean"] = (tipo != "Sem Ressalva").astype(float)
         base.loc[~base.valido, INDICADORES + ALTMAN + ["z"]] = np.nan
 
         em_curso = set(sinais[(sinais.data > f"{D - 5}-{config.DIA_DECISAO}") & (sinais.data <= dec)].cnpj)

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
@@ -12,5 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt && pip install -e .
-      - run: pytest -q
+      - run: pip install -r requirements-dev.txt && pip install -e .
+      - name: estilo (ruff)
+        run: ruff check .
+      - name: testes e cobertura
+        run: pytest -q --cov --cov-report=term-missing
