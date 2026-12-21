@@ -1,0 +1,29 @@
+name: atualizar dados
+
+# Toda segunda-feira: baixa a CVM, guarda as versões novas no bronze (cache) e refaz a lista.
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && pip install -e .
+      - uses: actions/cache@v4
+        with:
+          path: dados/bronze
+          key: bronze-${{ github.run_id }}
+          restore-keys: bronze-
+      - run: python -m radar tudo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: produto
+          path: |
+            dados/produto
+            relatorios

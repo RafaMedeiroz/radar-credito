@@ -1,0 +1,28 @@
+indicador,nome,faixa,pontos
+liab,Dívidas e obrigações / ativo,"abaixo de 45,3%",0
+liab,Dívidas e obrigações / ativo,"de 45,3% a 64,0%",2
+liab,Dívidas e obrigações / ativo,"de 64,0% a 79,5%",40
+liab,Dívidas e obrigações / ativo,"79,5% ou mais",64
+debt,Empréstimos e financiamentos / ativo,"abaixo de 6,2%",0
+debt,Empréstimos e financiamentos / ativo,"de 6,2% a 27,5%",18
+debt,Empréstimos e financiamentos / ativo,"de 27,5% a 44,9%",19
+debt,Empréstimos e financiamentos / ativo,"44,9% ou mais",21
+liq,Liquidez corrente (ativo circ. / passivo circ.),"abaixo de 0,95",12
+liq,Liquidez corrente (ativo circ. / passivo circ.),"de 0,95 a 2,37",6
+liq,Liquidez corrente (ativo circ. / passivo circ.),"2,37 ou mais",0
+cash,Caixa / ativo,"abaixo de 1,2%",39
+cash,Caixa / ativo,"de 1,2% a 11,5%",37
+cash,Caixa / ativo,"11,5% ou mais",0
+roa,Lucro líquido / ativo,"abaixo de -1,6%",68
+roa,Lucro líquido / ativo,"de -1,6% a 7,1%",24
+roa,Lucro líquido / ativo,"7,1% ou mais",0
+cov,Cobertura de juros (EBIT / despesa financeira),"abaixo de 0,06",10
+cov,Cobertura de juros (EBIT / despesa financeira),"de 0,06 a 1,10",7
+cov,Cobertura de juros (EBIT / despesa financeira),"de 1,10 a 2,80",5
+cov,Cobertura de juros (EBIT / despesa financeira),"2,80 ou mais",0
+size,Tamanho (ativo total),abaixo de R$ 262 mi,0
+size,Tamanho (ativo total),R$ 262 mi ou mais,14
+gc,Auditor alerta risco de continuidade,não,0
+gc,Auditor alerta risco de continuidade,sim,6
+nonclean,Opinião do auditor com ressalva ou modificada,não,0
+nonclean,Opinião do auditor com ressalva ou modificada,sim,6

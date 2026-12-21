@@ -1,0 +1,28 @@
+indicador,faixa,pontos
+Dívidas e obrigações / ativo,< 0.453,0
+Dívidas e obrigações / ativo,0.453 a 0.64,3
+Dívidas e obrigações / ativo,0.64 a 0.795,40
+Dívidas e obrigações / ativo,≥ 0.795,64
+Empréstimos / ativo,< 0.0616,0
+Empréstimos / ativo,0.0616 a 0.275,18
+Empréstimos / ativo,0.275 a 0.449,20
+Empréstimos / ativo,≥ 0.449,21
+Liquidez corrente,< 0.949,12
+Liquidez corrente,0.949 a 2.37,6
+Liquidez corrente,≥ 2.37,0
+Caixa / ativo,< 0.0119,40
+Caixa / ativo,0.0119 a 0.115,37
+Caixa / ativo,≥ 0.115,0
+Lucro / ativo,< -0.0164,68
+Lucro / ativo,-0.0164 a 0.0707,24
+Lucro / ativo,≥ 0.0707,0
+Lucro operacional / juros,< 0.0602,10
+Lucro operacional / juros,0.0602 a 1.1,8
+Lucro operacional / juros,1.1 a 2.8,5
+Lucro operacional / juros,≥ 2.8,0
+Tamanho (log do ativo),< 8.42,0
+Tamanho (log do ativo),≥ 8.42,14
+Alerta de continuidade do auditor,0.0,0
+Alerta de continuidade do auditor,1.0,6
+Parecer com ressalva ou pior,0.0,0
+Parecer com ressalva ou pior,1.0,6
