@@ -102,3 +102,65 @@ def test_remoto_exige_repositorio(monkeypatch):
         arm.remoto("dados-bronze")
     monkeypatch.setenv("GITHUB_REPOSITORY", "dono/repo")
     assert arm.remoto("dados-bronze").repo == "dono/repo"
+
+
+class _Resp:
+    def __init__(self, corpo: bytes):
+        self.corpo = corpo
+
+    def read(self, n=-1):
+        b, self.corpo = (self.corpo, b"") if n < 0 else (self.corpo[:n], self.corpo[n:])
+        return b
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+def test_release_github_pela_api(tmp_path, monkeypatch):
+    import json
+    import urllib.error
+
+    pedidos = []
+    ativos = [{"name": f"a{i}", "id": i, "url": f"https://api.github.com/assets/{i}"} for i in range(130)]
+
+    def falso(req, timeout):
+        pedidos.append(req)
+        url = req.full_url
+        if url.endswith("/releases/tags/dados-bronze"):
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        if url.endswith("/releases") and req.get_method() == "POST":
+            return _Resp(json.dumps({"id": 7}).encode())
+        if "/releases/7/assets?per_page=100&page=1" in url:
+            return _Resp(json.dumps(ativos[:100]).encode())
+        if "/releases/7/assets?per_page=100&page=2" in url:
+            return _Resp(json.dumps(ativos[100:]).encode())
+        if url.startswith("https://uploads.github.com/"):
+            return _Resp(b"{}")
+        if url == "https://api.github.com/assets/3":
+            return _Resp(b"conteudo")
+        raise AssertionError(url)
+
+    monkeypatch.setattr(arm.urllib.request, "urlopen", falso)
+    rel = arm.ReleaseGitHub("dono/repo", "dados-bronze", token="segredo")
+    assert rel.release() is None
+    assert rel.release(criar=True)["id"] == 7
+    criado = json.loads(pedidos[-1].data)
+    assert criado["prerelease"] and criado["tag_name"] == "dados-bronze"
+    assert len(rel.ativos()) == 130
+
+    rel.baixar(ativos[3], tmp_path / "x.bin")
+    assert (tmp_path / "x.bin").read_bytes() == b"conteudo"
+    download = pedidos[-1]
+    assert download.get_header("Accept") == "application/octet-stream"
+    assert "Authorization" not in download.headers                   # não vai junto no redirecionamento
+    assert download.unredirected_hdrs["Authorization"] == "Bearer segredo"
+
+    novo = tmp_path / "novo.zip"
+    novo.write_bytes(b"zip")
+    rel.enviar(novo, "novo.zip")
+    assert pedidos[-1].full_url.endswith("/releases/7/assets?name=novo.zip")
+    with pytest.raises(arm.ErroArmazenamento):
+        rel.enviar(novo, "a5")
